@@ -232,6 +232,7 @@ zush_cached_eval() {
     fi
 
     if (( needs_rebuild )); then
+        zush_debug "Regenerating eval cache for '$name': $cache_file"
         mkdir -p "$eval_cache_dir"
         local tmp_file="${cache_file}.tmp.$$"
         if ! eval "$command_to_execute" > "$tmp_file" || [[ ! -s "$tmp_file" ]]; then
@@ -239,7 +240,13 @@ zush_cached_eval() {
             rm -f "$tmp_file"
             return 1
         fi
-        mv -f "$tmp_file" "$cache_file"
+        if ! mv -f "$tmp_file" "$cache_file"; then
+            zush_error "Failed to publish cached eval for $name"
+            rm -f "$tmp_file"
+            return 1
+        fi
+    else
+        zush_debug "Using cached eval for '$name': $cache_file"
     fi
 
     source "$cache_file"
