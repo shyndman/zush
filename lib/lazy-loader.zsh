@@ -203,6 +203,48 @@ zush_lazy_eval() {
     done
 }
 
+# --- Cached Eval ---
+
+# Function: zush_cached_eval
+# Caches the output of an initialization command under $ZUSH_CACHE_DIR/eval and
+# sources it, regenerating whenever the cache is missing/empty or any dependency
+# file is newer than the cache.
+# Parameters:
+#   $1: name - cache identifier (e.g. "atuin")
+#   $2: command_to_execute - command whose stdout is valid zsh to source
+#   $@: dep_files (optional) - files whose mtime invalidates the cache
+# Returns: 0 on success, 1 on failure
+zush_cached_eval() {
+    local name=$1
+    local command_to_execute=$2
+    shift 2
+
+    local eval_cache_dir="${ZUSH_CACHE_DIR}/eval"
+    local cache_file="${eval_cache_dir}/${name}.zsh"
+    local dep needs_rebuild=0
+
+    if [[ ! -s "$cache_file" ]]; then
+        needs_rebuild=1
+    else
+        for dep in "$@"; do
+            [[ "$dep" -nt "$cache_file" ]] && { needs_rebuild=1; break; }
+        done
+    fi
+
+    if (( needs_rebuild )); then
+        mkdir -p "$eval_cache_dir"
+        local tmp_file="${cache_file}.tmp.$$"
+        if ! eval "$command_to_execute" > "$tmp_file" || [[ ! -s "$tmp_file" ]]; then
+            zush_error "Failed to generate cached eval for $name"
+            rm -f "$tmp_file"
+            return 1
+        fi
+        mv -f "$tmp_file" "$cache_file"
+    fi
+
+    source "$cache_file"
+}
+
 # --- Cache Management ---
 
 # Function: _zush_lazy_clear

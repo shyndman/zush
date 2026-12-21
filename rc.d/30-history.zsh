@@ -28,11 +28,3 @@ if _zush_has_line_editor; then
     [[ -n "${terminfo[kcuu1]:-}" ]] && bindkey "${terminfo[kcuu1]}" history-beginning-search-backward-end
     [[ -n "${terminfo[kcud1]:-}" ]] && bindkey "${terminfo[kcud1]}" history-beginning-search-forward-end
 fi
-
-# Hishtory integration (optional - only loads if available)
-# Note: paths should be customized for your setup
-if [[ -f "$HOME/.hishtory/config.zsh" ]]; then
-    export HISHTORY_SERVER="${HISHTORY_SERVER:-http://lmnop.don}"
-    path=($HOME/.hishtory $path)
-    source "$HOME/.hishtory/config.zsh"
-fi
